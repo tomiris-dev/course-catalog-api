@@ -500,3 +500,9 @@ Deliberately not closed:
 - The user's role is read from the database on every authenticated request, not trusted from a JWT role claim. This costs a user lookup per request, but role changes take effect immediately, as experiment 4 demonstrated; this is a reasonable trade-off when immediate administrative revocation matters.
 - `Student.email` is nullable so a permission error hides only the protected e-mail instead of nulling the student or the whole enrollment response. The permission belongs on the type field because a student can be reached through `student`, `students`, and `enrollments`, not only through one root query.
 - `proxy.ts` sees only that a cookie exists, so a forged value passes its quick check. `verifySession()` asks the API to validate the signature, expiry, and current database user next to the protected data; experiment 7 showed that removing this check made the forged cookie sufficient to load the page.
+
+## Bonus
+
+For the experiment, a temporary `APIRouter(dependencies=[Depends(get_current_user)])` protected `GET /secret`. It returned 401 with `WWW-Authenticate: Bearer` and `application/problem+json` without a token, and 200 with `{"ok": true}` for a student token. `scan_routes.py` reported `GET /secret 401 200 200` and did not add it to the anonymous open list; the demonstration route was removed afterward.
+
+The REST profile and enrollment routes, student creation, and course-like mutation should use a protected router as a safe default, with owner/admin checks retained where data belongs to a particular student. Keep `/`, the public course catalog, and aggregate course statistics outside it by design. GraphQL has a single `/graphql` endpoint, so putting the whole router behind authentication would also hide the public course queries; protect its sensitive root fields, nested fields, and mutations with GraphQL permissions and shared service-level ownership checks instead.
