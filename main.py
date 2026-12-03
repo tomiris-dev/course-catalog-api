@@ -7,12 +7,14 @@ from sqlalchemy.orm import Session
 from db import get_db
 from graphql_api import graphql_app
 from models import Course, Enrollment, Student
+from auth import CurrentUser
+import auth
 import counter
 import problem
 import services
 from schemas import (
     CourseOut, CourseStats, EnrollmentDetail, EnrollmentIn, 
-    EnrollmentOut, StudentIn, StudentOut
+    EnrollmentOut, StudentIn, StudentOut, UserOut
 )
 
 app = FastAPI(title="Course Catalog API")
@@ -28,6 +30,7 @@ app.add_middleware(
 
 SessionDep = Annotated[Session, Depends(get_db)]
 
+app.include_router(auth.router)
 app.include_router(graphql_app, prefix="/graphql")
 
 # -----------------------------
@@ -37,6 +40,10 @@ def pagination(page: int = 1, page_size: int = 20):
 @app.get("/")
 def read_root():
     return {"message": "Course Catalog API is running"}
+
+@app.get("/me", response_model=UserOut)
+def read_me(user: CurrentUser):
+    return user
 
 @app.get("/courses", response_model=list[CourseOut])
 def list_courses(
